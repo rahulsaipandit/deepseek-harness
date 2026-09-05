@@ -507,3 +507,101 @@ either plugin's `@deepseek-ai/dsh-llm` dependency gets bumped to a version
 built from current upstream source, both will break with the same
 `TypeError: CallId is not a function` `resources.spec.ts` hit here — worth
 a `CallId` → `ToolCallId` grep across `dsh-plugins/*` at that time.
+
+## 2026-09-05 sync with upstream: 984 commits, one real conflict, all stale-artifact bugs
+
+Merge commit `93a19f8f0d`. `upstream/master` had advanced 984 commits since
+the 2026-08-27 sync (through the `dsh-0.1.3-alpha.1` release). Unlike that
+sync, this one hit exactly **one real textual conflict** (`AGENTS.md`) —
+everything else the fork touches (`dsh-plugins/*`, the previously-adopted
+`web-fetch-http`/`connection`/`mcp-client` state) merged cleanly, confirming
+guidance item 4 above: retiring the fork's parallel security implementations
+in favor of upstream's did in fact stop them from being a recurring conflict
+surface.
+
+**The `AGENTS.md` conflict:** the fork's appended LLM/skills paragraphs sit
+immediately before a section upstream renamed (`## Pre-release stance:
+foundation over blast radius` → `## Pre-stable APIs and released Session
+data`, with materially different body content — a Session-migration-doc
+policy replacing the old `SESSION_FORMAT_VERSION` wording). Resolved by
+keeping the fork's paragraphs and taking upstream's section wholesale. While
+resolving it, also fixed a **staleness bug already present in the fork's own
+text**: the skills paragraph cited `SkillsApi.list` (`packages/host/apiproxy`)
+as the UI-facing skill catalog — that package no longer exists (see below);
+the catalog is now `packages/api/session-controller/src/skill-catalog.ts`,
+part of upstream's "remove ApiProxy package" refactor. Updated the doc to
+match.
+
+**A large uncommitted WIP was in progress when this sync started**
+(`packages/interaction/legal-skills-tools`, `packages/client/ui-legal-skills`,
+`.agents/skills/patent-*`, wiring edits across `packages/api/remotes`,
+`packages/bundle/web-app`, `packages/preset/agent-presets/presets/*`,
+`packages/interaction/README.md`). It was stashed before merging, and
+restored after — but getting a clean build required re-deriving a
+merge-only lockfile/config state first (temporarily setting the two new
+package directories aside, reverting the WIP's inline edits to the six
+shared files above back to pure-merge content, regenerating
+`pnpm-lock.yaml`, committing, then re-applying the WIP edits and
+regenerating the lockfile again) so the merge commit itself doesn't carry
+unrelated in-progress feature work. Two genuine breaks in that WIP surfaced
+by the merge, fixed as part of restoring it (left uncommitted, same as the
+rest of the WIP):
+- `JsonValue` moved from `@deepseek-ai/dsh-session` to
+  `@deepseek-ai/dsh-util-values` sometime in the 984 commits;
+  `legal-skills-tools/src/{gate-status,run-stage,types}.ts` still imported
+  it from the old location. Re-pointed the imports, the package's tsconfig
+  project reference, and added `dsh-util-values` to its `package.json`.
+- `packages/client/ui-legal-skills` was missing the package-local
+  `tsdown.config.ts` every other `client/ui-*` package has (the one-liner
+  `clientBundle('@deepseek-ai/dsh-client-ui-legal-skills',
+  ['lib/types/index.js'])` pattern, see `packages/client/ui-skill/tsdown.config.ts`).
+  Without it, a host-face build falls back to the generic top-level entry
+  glob and fails outright instead of correctly no-op'ing (client UI packages
+  build only in the client-face pass). Added it.
+
+**Stale build artifacts, not merge conflicts, caused every build failure
+in this sync.** None of these are upstream's fault or specific to this
+merge — they're pre-existing local-disk cruft this sync happened to expose
+by being the first full clean rebuild in a while:
+- `packages/host/apiproxy/` was an orphaned directory: no `package.json`,
+  only a stray `node_modules/`. It matched tsdown's `packages/*/*` workspace
+  glob; with no local `package.json` to find, tsdown's lookup climbed up to
+  the repo root's own `package.json` (`@deepseek-ai/dsh-root`) and tried to
+  build using the orphan's directory as cwd, which has no entry files —
+  producing a confusing `[@deepseek-ai/dsh-root] Cannot find entry` error
+  that has nothing to do with the actual root package. Deleted (fully
+  untracked, safe).
+- The same pattern recurred for nine more orphaned directories once that
+  one was cleared, each a leftover `lib/`+`node_modules/` from a package
+  upstream since renamed or removed: `packages/client/{runtime,schema-form,
+  web-react}`, `packages/code-runtime/code-runtime-python`,
+  `packages/examples/{acp-demo,agent-spine-demo,jsonrpc-demo}`,
+  `packages/session/session-persistence-sqlite`,
+  `packages/subagent/tool-subagent-report`,
+  `packages/test-support/acp-snapshot`. All deleted (fully untracked).
+- **Important finding, not a bug:** the repo root package
+  (`@deepseek-ai/dsh-root`) is *never* actually supposed to build itself as
+  a package — `tsdown.config.ts`'s top-level `entry`/`outDir` exist only to
+  supply defaults to workspace members (`resolveWorkspace()` never appends
+  the invoking config to its own returned member list once `workspace:` is
+  set). Every prior appearance of a real `[@deepseek-ai/dsh-root] Build
+  complete` log line in this session was misattribution from a
+  still-remaining orphan directory (see above) that happened to have stale
+  real content satisfying the entry glob, borrowing root's package name
+  purely because that's whose `package.json` the orphan's upward lookup
+  found. Once every orphan was cleaned up, `dsh-root` stopped appearing in
+  build output at all — correctly, since it was never a real target.
+- Also cleared `tsconfig.host.tsbuildinfo`/`tsconfig.client.tsbuildinfo`
+  (incremental `tsc -b` caches) each time, since they can mask a package's
+  need to rebuild after its dependencies' exports change shape.
+
+**Verified**, matching the previous sync's scope (packages the fork's
+history flags as the real conflict surface, plus the WIP's two new
+packages): `build:lib:host` and `typecheck:contracts-ready` both clean;
+`vitest run` — 412/412 passed across `dsh-plugins/knowledge-hub`,
+`dsh-plugins/mcp-server`, `packages/mcp/mcp-client`,
+`packages/web/web-fetch-http`, `packages/client/connection`,
+`packages/web/tool-web`, `packages/api/remotes`,
+`packages/interaction/legal-skills-tools`, `packages/client/ui-legal-skills`.
+No `CallId`/`ToolCallId` regression this time (the fork's own `resources.spec.ts`
+already uses `ToolCallId` from the previous sync's fix).
