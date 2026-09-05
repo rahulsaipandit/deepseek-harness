@@ -8,11 +8,11 @@ All model I/O goes through the `ctx.llm` seam (`LlmRuntime`, [docs/subsystems/ll
 
 On the common text-only `dsh-llm-deepseek` route, there is no core path to get an image onto the wire. Third-party vision plugins (e.g. visionDS, dsh-plugin-mm-vision) fill this by registering a model-facing tool on `ctx.tools` — never by patching `ctx.llm` — that pre-converts an image to a text/coordinate description via OCR or an external vision-capable model, then returns that text as a normal tool result. This is a tool-level workaround, not a core capability.
 
-Skill discovery is documented in [docs/subsystems/skills.md](docs/subsystems/skills.md). The `SkillRegistry` (`packages/skill/skill`) scans ranked directories (`.dsh/skills` and `.agents/skills` in the project, `Config.customSkillDirs`, `<dshHome>/skills`, `<agentsHome>/skills`, bundled skill dirs) for `<name>/SKILL.md` bundles or flat `<name>.md` files, watched live via chokidar. `dsh-tool-skill` injects the resulting `<available_skills>` catalog into a system-reminder for the model, which loads one via `skill({ name })`; `SkillsApi.list` (`packages/host/apiproxy`) exposes the same catalog for the UI, where users invoke a skill by typing `/name` in the composer. Frontmatter (`disable-model-invocation`, `user-invocable`) controls whether a skill is model-visible, user-visible, or both.
+Skill discovery is documented in [docs/subsystems/skills.md](docs/subsystems/skills.md). The `SkillRegistry` (`packages/skill/skill`) scans ranked directories (`.dsh/skills` and `.agents/skills` in the project, `Config.customSkillDirs`, `<dshHome>/skills`, `<agentsHome>/skills`, bundled skill dirs) for `<name>/SKILL.md` bundles or flat `<name>.md` files, watched live via chokidar. `dsh-tool-skill` injects the resulting `<available_skills>` catalog into a system-reminder for the model, which loads one via `skill({ name })`; the skill catalog (`packages/api/session-controller/src/skill-catalog.ts`) exposes the same catalog for the UI, where users invoke a skill by typing `/name` in the composer. Frontmatter (`disable-model-invocation`, `user-invocable`) controls whether a skill is model-visible, user-visible, or both.
 
-## Pre-release stance: foundation over blast radius
+## Pre-stable APIs and released Session data
 
-**Remove at the first tagged release.** Until then, prefer correct foundations to compatibility shims: rename or repackage freely and update every reference. Backends reject old on-disk formats. SQLite uses monotonic `SCHEMA_VERSION`; `dsh-session` keeps `SESSION_FORMAT_VERSION` at `0` with no compatibility promise.
+Public APIs are pre-stable; update every consumer. Released Session JSONL follows [adjacent migration](.agents/notes/implemented/architecture/2026-08-31-released-session-format-migrations.md): body reads may add a version-named successor but never move, overwrite, or delete committed generations; predecessors imply neither fallback nor downgrade support. SQLite domains use monotonic `SCHEMA_VERSION`.
 
 **Application launch.** Only `dsh` profiles launch supported Node apps; package bins, demos, and public SDK argv escapes are forbidden ([rule](docs/architecture.md#application-launch)).
 
@@ -53,7 +53,6 @@ packages/    @deepseek-ai/dsh-<pkg> workspaces at packages/<group>/<pkg>/
   interaction/ approval/interaction capabilities, permission, commands, ask-user
   boot/        shared profile/application boot glue
   sdk/         JSON-RPC protocol + TypeScript client/server
-  examples/    reusable composition bundles (agent-spine)
   experimental/ private prototypes excluded from official releases
   support/     dev/test infrastructure
   util/        zero-dependency utilities
@@ -82,7 +81,7 @@ pnpm run typecheck
 pnpm run lint
 pnpm run duplication    # cross-file TypeScript clone detection
 pnpm run build          # tsc emits lib/types, tsdown bundles runtime
-pnpm run hygiene        # knip + publint + workspace constraints + NodeNext consumer check
+pnpm run hygiene        # publint + workspace/package/dependency checks + NodeNext consumer check
 pnpm run check:windows-wine  # ONLY when diagnosing a known Windows failure (needs wine); CI owns this signal
 pnpm run doc-sync       # all documentation gates; leaf list in scripts/run-gates.ts
 pnpm run test:docs      # quick documentation checks (no build; doc-quick aggregate)
@@ -112,8 +111,8 @@ Real-API tests and demos read `DEEPSEEK_API_KEY`, optional `DEEPSEEK_BASE_URL`, 
 - Every npm package is `@deepseek-ai/dsh-<name>`; vendored packages are rescoped ([mapping](docs/rescope.md)) and `private: true`. `@deepseek-ai/cordis` is a peerDependency (+ dev) of every harness package.
 - ESM everywhere (`"type": "module"`). Use package names across packages and `.ts` in local relative imports. Config subprocesses run built `lib/` under plain Node; source regressions use their declared launcher ([testing policy](docs/testing.md#test-subprocess-launch-modes)). The `dsh` CLI source launch runs through tsx's ESM-only hook (`node --import tsx/esm`); modules it reaches must stay ESM (no CJS-only exports) — Node's native TypeScript modes are unavailable across the engines range ([source-launch contract](.agents/notes/implemented/architecture/2026-07-29-dsh-source-launch-tsx-esm.md)). Raw/Web `cordis.yml` bare plugins must appear in their resolver manifest's `dependencies`; `verify-cordis-config` enforces it.
 - **Registrations are effects**: every contribution goes through `ctx.effect()` / `ctx.on()`; a registry's `register()` returns the disposer.
-- **Runtime invariants assert owned relationships.** Check authoritative event streams or mutable data, not service or method presence, plugin metadata or effects, or fixed pure examples. Without a plausible relationship, an explained empty companion is correct ([package invariant rules](packages/AGENTS.md)).
-- **Typed events use declaration merging** and merge-extensible maps. Event JSDoc needs `@mode` and payload `@param`; scoped keys absent from payloads need `@dshScopeScan unsupported`. Public service methods document parameters and non-void returns. Every `SessionEventMap` member is required-on-read: builds that do not know its type refuse the log; only structural format changes bump `SESSION_FORMAT_VERSION` ([mechanism](.agents/notes/implemented/simplification/2026-08-25-fail-closed-session-event-vocabulary.md)).
+- **Runtime invariants assert owned relationships.** Publish `./invariant` only when independent observations can diverge. Otherwise omit its source and wiring and record why in its README; empty installers and checks of service presence, plugin metadata, effects, or fixed examples are invalid ([package invariant rules](packages/AGENTS.md)).
+- **Typed events use declaration merging** and merge-extensible maps. Event JSDoc needs `@mode` and payload `@param`; scoped keys absent from payloads need `@dshScopeScan unsupported`. Public service methods document parameters and non-void returns. `SessionEventMap` members are required-on-read by default — builds that do not know a type refuse the log unless the event carries the envelope's `ignorable: true`; only structural format changes bump `SESSION_FORMAT_VERSION` ([mechanism](.agents/notes/implemented/architecture/2026-08-10-session-log-version-mechanism.md)).
 - **Switch on discriminant tags.** Closed unions end in `assertNever`; merge-extensible unions fall through a documented default.
 - **Waterfall listeners MUST call `next()`** to delegate; returning without it short-circuits the chain ([semantics](docs/cordis-primer.md#cordis-waterfall-semantics)).
 - **Model-visible ⟺ logged**: anything that reaches a model request must be reconstructable from the session log; a new model-visible input requires a session event.
