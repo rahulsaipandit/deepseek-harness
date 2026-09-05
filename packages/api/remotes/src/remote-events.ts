@@ -29,6 +29,7 @@ export const API_REMOTE_FORWARDED_EVENTS = [
   { event: 'cordis/dynamic-retract', mode: 'emit' },
   { event: 'cordis/inspect-query', mode: 'emit' },
   { event: 'cordis/inspect-query-resolved', mode: 'emit' },
+  { event: 'legal-intake/request', mode: 'waterfall' },
   { event: 'llm/adapters-updated', mode: 'emit' },
   { event: 'settings/document-updated', mode: 'emit' },
   { event: 'user-questions/request', mode: 'waterfall' },

@@ -48,6 +48,9 @@
       "path": "../../util/values"
     },
     {
+      "path": "../../interaction/legal-skills-tools"
+    },
+    {
       "path": "../../interaction/user-approval"
     },
     {

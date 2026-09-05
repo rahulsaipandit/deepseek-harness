@@ -325,6 +325,57 @@ upstream exactly (no lingering fork-specific change).
    security-hardening work in these packages again, prefer opening it as a
    PR against upstream rather than carrying it fork-side, to avoid
    recreating this conflict.
+5. **`packages/interaction/legal-skills-tools`, `packages/client/ui-legal-skills`,
+   `.agents/skills/patent-*` (the legal-skills feature, uncommitted WIP as of
+   the 2026-09-05 sync):** these are new fork-only packages/directories, so
+   they merge cleanly by themselves — the risk is entirely in the *shared*
+   files this feature reaches into, none of which are unique to legal-skills
+   but all of which upstream can rename or restructure independently. Check
+   these four things every sync, in this order:
+   - **Where `JsonValue` lives.** `legal-skills-tools/src/{types,run-stage,gate-status}.ts`
+     import it; it moved once already (`@deepseek-ai/dsh-session` →
+     `@deepseek-ai/dsh-util-values`, sometime in the 984 commits landed
+     2026-09-05) with no deprecation shim. Symptom: `tsc` module-not-found
+     or a type mismatch on `JsonValue`/`isJsonValue`. Fix is a grep-and-replace
+     of the import path plus updating the package's tsconfig project
+     reference and `package.json` dependency — the *type* itself hasn't
+     changed shape across the move so far, only its home package.
+   - **`packages/api/remotes/src/remote-events.ts`'s forwarded-event
+     allowlist.** This is "the one home of this application's forwarded-Host-event
+     allowlist" per its own header comment — `legal-intake/request` (the
+     Cordis waterfall event `ctx.legalIntake` uses, mirroring
+     `user-questions/request`/`approval/request`) is registered there with
+     `mode: 'waterfall'`, plus a type-only side-effect import of
+     `@deepseek-ai/dsh-legal-skills-tools` in both `src/index.ts` (host) and
+     `src/client/index.ts` (client, via the `/types` subpath) so the event's
+     Cordis `Events` augmentation is actually in-program. If upstream
+     restructures this allowlist file or the `TypertRemoteEventSelection`
+     mechanism it feeds, the entry and both side-effect imports need to be
+     re-derived against the new shape, not just copy-pasted back in.
+   - **`tsdown.config.ts` in `packages/client/ui-legal-skills`.** Every
+     `client/ui-*` package needs this one-liner
+     (`clientBundle('@deepseek-ai/dsh-client-ui-legal-skills', ['lib/types/index.js'])`,
+     copied from `packages/client/ui-skill/tsdown.config.ts`) or the
+     host-face build falls back to a generic entry glob and fails outright.
+     If upstream changes the `clientBundle` helper's signature or the
+     convention it's built on, re-derive this file from whatever the current
+     `ui-skill`/`ui-approval` version looks like rather than assuming the
+     one-liner shape is stable.
+   - **The three preset `agent.cordis.yml` files**
+     (`packages/preset/agent-presets/presets/{standard,cordis,ptc}/agent.cordis.yml`)
+     each carry a `legal-skills-tools` row next to `tool-ask-user`, and
+     `packages/bundle/web-app/cordis.patch.yml` carries a `ui-legal-skills`
+     row next to `ui-skill` — plus matching `package.json` dependency entries
+     in `packages/api/remotes`, `packages/bundle/web-app`, and the three
+     preset files' consuming apps. If upstream reshuffles where `tool-ask-user`/
+     `ui-skill` are composed (e.g. moves a tool from per-preset composition
+     into the shared base bundle), move this feature's rows the same way
+     rather than leaving them pinned to the old location.
+   As of the 2026-09-05 sync, reconciling all four took two small fixes
+   (`JsonValue` import path, missing `tsdown.config.ts`) with zero textual
+   merge conflicts, and both were caught immediately by `tsc --noEmit` and a
+   build attempt — always re-run those two before assuming this feature
+   survived a sync untouched.
 
 ## 2026-08-27 sync with upstream: two independently-rewritten security layers
 
@@ -605,3 +656,15 @@ packages): `build:lib:host` and `typecheck:contracts-ready` both clean;
 `packages/interaction/legal-skills-tools`, `packages/client/ui-legal-skills`.
 No `CallId`/`ToolCallId` regression this time (the fork's own `resources.spec.ts`
 already uses `ToolCallId` from the previous sync's fix).
+
+**Independent follow-up re-check of the legal-skills WIP specifically**
+(separate pass, after the merge commit above landed): re-ran `tsc --noEmit`
+on `packages/interaction/legal-skills-tools` and `packages/client/ui-legal-skills`
+individually, `tsc -b` on `packages/api/remotes` (both `tsconfig.host.json`
+and `tsconfig.client.json`, since that's where the `legal-intake/request`
+Remote-event wiring lives), `oxlint` across all four touched source trees,
+and `vitest run` scoped to the two new packages (4/4 passing, the
+`buildIntakeSections` intake-parser suite) — all clean, confirming the two
+fixes above (`JsonValue` import path, `tsdown.config.ts`) were complete and
+nothing else in this feature regressed. See item 5 in "Conflict-resolution
+guidance" above for what to re-check next time.
