@@ -668,3 +668,85 @@ and `vitest run` scoped to the two new packages (4/4 passing, the
 fixes above (`JsonValue` import path, `tsdown.config.ts`) were complete and
 nothing else in this feature regressed. See item 5 in "Conflict-resolution
 guidance" above for what to re-check next time.
+
+## 2026-09-13 sync with upstream: 1301 commits, mostly CI-policy and i18n-debt conflicts
+
+Merge commit `c88eb9d4ab`, plus a lockfile-staging follow-up `b75026c549`.
+`upstream/master` had advanced 1301 commits since the 2026-09-05 sync
+(through `dsh-v0.1.5-rc.2`). By this point the legal-skills-tools/
+ui-legal-skills WIP from the previous sync had already been committed
+(`8bec04be3d`), and this fork had also committed
+`9e98579933 Commit out Github actions to avoid getting charged by Github`
+(all 18 `.github/workflows/*.yml` fully commented out) — the first fork
+commit in this series to touch a category of file upstream also actively
+edits every release.
+
+**`.github/workflows/*` conflicts (11 files) — resolved by policy, not
+by diffing content.** Both HEAD and upstream had changed these files, but
+on fundamentally different axes: upstream keeps evolving live CI logic;
+HEAD's only change was commenting out every line to stop GitHub Actions
+billing. Line-merging the two would either re-activate CI (defeating the
+fork's explicit policy) or produce a broken hybrid. Resolution: for the 9
+files that still exist on both sides, kept HEAD's fully-commented content
+outright (`git checkout --ours`), discarding upstream's edits to logic that
+will never run in this fork anyway. `landlock-run.yml` was a modify/delete
+conflict — upstream deleted it as part of `refactor(native): rename package
+family to node-addon-system`, actually a rename to the new
+`node-addon-system-release.yml` (confirmed via `git log --follow`). Accepted
+the deletion, then took upstream's new file content for the rename target
+and commented it out entirely to match the same policy, rather than
+resurrecting the old commented file under its old name. **Standing
+guidance for future syncs:** treat every `.github/workflows/*` conflict
+this way by default — take upstream's file (or the rename target) and
+comment it out fresh, never re-diff HEAD's stale commented copy against
+new upstream logic line-by-line.
+
+**`packages/bundle/web-app/package.json`:** trivial duplicate — HEAD had
+`ui-legal-skills` inserted next to `ui-input-trigger`/`ui-reference`, and
+upstream had moved those same two lines elsewhere in the file (still
+present, just reordered). Kept only the fork's `ui-legal-skills` line;
+dropped the now-duplicate `ui-input-trigger`/`ui-reference` pair.
+
+**`packages/mcp/mcp-client/README.zh.md` + its `.i18n.yaml`:** same
+resources-bridge-wording conflict as the 2026-09-05 sync (upstream
+periodically reintroduces its "tools-only, resources deferred" phrasing
+upstream of where the fork's bridge line sits) — same resolution, keep the
+fork's wording, matching the English README's already-merged text.
+
+**Pre-existing bilingual-docs debt surfaced by the pre-commit gate, not by
+the merge:** `packages/interaction/legal-skills-tools/README.md` (added in
+the previous sync's WIP) never had a `README.zh.md` counterpart or a
+language switcher on either side — the `translation-pairing` gate only
+caught it now because this was the first commit to touch
+`packages/interaction/README.md` (adding the `legal-skills-tools` catalog
+row) since that row was originally added without re-recording the pairing
+hash. Fixed both: wrote `legal-skills-tools/README.zh.md` (with `English |
+[中文]`/`[English] | 中文` switchers on both sides, matching every other
+`packages/interaction/*` package), added the missing catalog row to
+`packages/interaction/README.zh.md`, and re-recorded both pairs with
+`verify-translation-pairing --write`. Left `docs/legal-skills-design.md`
+(and two other pre-existing fork docs) unaddressed — those are flagged only
+by the broader corpus-wide check in doc-sync, not the staged-files
+pre-commit gate, and were already debt before this sync touched anything.
+
+**One process mistake, caught and fixed in a follow-up commit:** after
+resolving conflicts, `pnpm install --no-frozen-lockfile` was run to refresh
+`pnpm-lock.yaml` for the two legal-skills packages, and the build/test
+verification below ran against that correctly-installed state — but the
+regenerated lockfile was never `git add`ed before the merge commit, so the
+commit captured a stale pre-install lockfile missing those two packages'
+entries (node_modules and the committed lockfile briefly disagreed).
+Caught by re-diffing `pnpm-lock.yaml` against HEAD right after committing;
+fixed with a small immediate follow-up commit rather than amending.
+**Standing guidance:** after any `pnpm install` during conflict resolution,
+explicitly re-stage `pnpm-lock.yaml` right before committing, don't assume
+an earlier `git add` from before the install still reflects the file on
+disk.
+
+**Verified**, same scope as the previous two syncs: `build:lib:host` and
+`typecheck:contracts-ready` clean; `vitest run` — 447/447 passed across
+`dsh-plugins/knowledge-hub`, `dsh-plugins/mcp-server`,
+`packages/mcp/mcp-client`, `packages/web/web-fetch-http`,
+`packages/client/connection`, `packages/web/tool-web`,
+`packages/api/remotes`, `packages/interaction/legal-skills-tools`,
+`packages/client/ui-legal-skills`.
