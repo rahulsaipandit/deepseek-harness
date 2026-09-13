@@ -1,8 +1,10 @@
 # `@deepseek-ai/dsh-legal-skills-tools`
 
+English | [中文](README.zh.md)
+
 Model-facing tools for the adopted legal skills (`patent-audit`, `patent-examine`,
 `patent-workaround`, shipped under `.agents/skills/`; pipeline design in
-[`docs/legal-skills-design.md`](../../../docs/legal-skills-design.md)):
+`docs/legal-skills-design.md`):
 
 - `legal_intake_form` — presents one skill's intake template as a structured form over the
   `ctx.legalIntake` seam (`LegalIntakeService`), instead of asking dozens of intake questions in
