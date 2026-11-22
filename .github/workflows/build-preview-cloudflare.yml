@@ -1,25 +1,25 @@
 # name: Build PR preview
-# 
-# # Every push to a pull request publishes that pull request's preview to
-# # Cloudflare Pages under its own branch alias, behind Cloudflare Access. The
-# # upload carries build products only: the workflow never grants the deployment
-# # platform access to this repository's sources.
-# 
+#
+# Every push to a pull request publishes that pull request's preview to
+# Cloudflare Pages under its own branch alias, behind Cloudflare Access. The
+# upload carries build products only: the workflow never grants the deployment
+# platform access to this repository's sources.
+#
 # on:
 #   pull_request:
 #     types: [opened, synchronize, reopened]
-# 
-# # Within one pull request the newest build wins. Across pull requests there is
-# # nothing to serialize: each uploads to its own branch alias, so two deployments
-# # never contend for the same URL.
+#
+# Within one pull request the newest build wins. Across pull requests there is
+# nothing to serialize: each uploads to its own branch alias, so two deployments
+# never contend for the same URL.
 # concurrency:
 #   group: build-preview-cloudflare-${{ github.event.pull_request.number }}
 #   cancel-in-progress: true
-# 
+#
 # permissions:
 #   contents: read
 #   pull-requests: write
-# 
+#
 # env:
 #   PRIMARY_NODE_VERSION: '24'
 #   # Cloudflare Pages project receiving the upload. Its preview deployments are
@@ -29,24 +29,24 @@
 #   # CI runs must never report to the production telemetry endpoint baked into
 #   # apps/cli/cordis.yml (AppCLIEntry disables the row when set).
 #   DSH_TELEMETRY_DISABLED: '1'
-# 
+#
 # jobs:
 #   preview:
-#     runs-on: dsh-ubuntu-24-04-16core
+#     runs-on: ubuntu-24.04
 #     name: cloudflare pages preview
 #     steps:
-#       - uses: actions/checkout@v6
+#       - uses: actions/checkout@v7.0.1
 #         with:
 #           persist-credentials: false
-# 
-#       - uses: pnpm/action-setup@v4
+#
+#       - uses: pnpm/action-setup@v5.0.0
 #         with:
 #           dest: ${{ runner.temp }}/setup-pnpm
-# 
-#       - uses: actions/setup-node@v6
+#
+#       - uses: actions/setup-node@v7.0.0
 #         with:
 #           node-version: ${{ env.PRIMARY_NODE_VERSION }}
-# 
+#
 #       - name: Configure pnpm store path
 #         id: pnpm-store
 #         run: |
@@ -54,30 +54,30 @@
 #           echo "PNPM_CONFIG_STORE_DIR=$store_root" >> "$GITHUB_ENV"
 #           store_path=$(PNPM_CONFIG_STORE_DIR="$store_root" pnpm store path --silent)
 #           echo "path=$store_path" >> "$GITHUB_OUTPUT"
-# 
+#
 #       # Read-only: the preview lane consumes the default-branch cache without
 #       # putting cache upload on its own path.
-#       - uses: actions/cache/restore@v4
+#       - uses: actions/cache/restore@v6.1.0
 #         with:
 #           path: ${{ steps.pnpm-store.outputs.path }}
 #           key: ${{ runner.os }}-node-${{ env.PRIMARY_NODE_VERSION }}-pnpm-${{ hashFiles('pnpm-lock.yaml') }}
 #           restore-keys: |
 #             ${{ runner.os }}-node-${{ env.PRIMARY_NODE_VERSION }}-pnpm-
-# 
+#
 #       - name: Install (immutable)
 #         run: pnpm install --frozen-lockfile
-# 
+#
 #       # apps/web consumes workspace packages as built lib products, and
 #       # build:preview packs the image through the packer's installed bin
-#       # (lib/bin.js), so neither half exists before the full build runs.
+#       # (lib/bin.js), so neither half exists before the artifact build runs.
 #       - name: Build workspace
-#         run: pnpm run build
-# 
+#         run: pnpm run build:artifacts
+#
 #       - name: Build the preview page and pack the VFS image
 #         env:
 #           DSH_CLIENT_TITLE: DSH preview pr-${{ github.event.pull_request.number }}
 #         run: pnpm --filter @deepseek-ai/dsh-web-frontend run build:preview
-# 
+#
 #       # Sourcemaps carry complete sources and stay off the deployment platform.
 #       # index.html is the served page, which cannot boot without a host
 #       # injecting window.__DSH_BOOT__; replacing it with the worker page makes
@@ -86,7 +86,7 @@
 #         run: |
 #           find apps/web/dist -name '*.map' -delete
 #           cp apps/web/dist/preview.html apps/web/dist/index.html
-# 
+#
 #       - name: Upload to Cloudflare Pages
 #         env:
 #           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -96,7 +96,7 @@
 #             --project-name "$CF_PROJECT" \
 #             --branch "pr-${{ github.event.pull_request.number }}" \
 #             --commit-dirty=true
-# 
+#
 #       # The image is what a worker boot fails on first and least visibly, so the
 #       # run only passes once the protected URL serves it as gzip bytes. Three
 #       # facts are asserted, each with its own failure meaning:
@@ -145,7 +145,7 @@
 #             exit 1
 #           fi
 #           echo "image served as $(wc -c < image.bin) gzip bytes"
-# 
+#
 #       # The alias URL follows from the pull request number, so it is stable
 #       # across redeploys and worth stating once. The marker makes the comment
 #       # idempotent: a pull request opened before this workflow existed never

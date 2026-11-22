@@ -9,17 +9,17 @@
 # the production site through `check:ci:static`, and ci-master.yml builds it
 # again on master.
 # name: Deploy documentation
-
+#
 # on:
 #   workflow_dispatch:
-
+#
 # concurrency:
 #   group: github-pages
 #   cancel-in-progress: false
-
+#
 # permissions:
 #   contents: read
-
+#
 # env:
 #   PRIMARY_NODE_VERSION: '24'
 #   # Projected source links target the public repository, whose history can
@@ -32,30 +32,30 @@
 #   # CI runs must never report to the production telemetry endpoint baked
 #   # into apps/cli/cordis.yml (AppCLIEntry disables the row when set).
 #   DSH_TELEMETRY_DISABLED: '1'
-
+#
 # jobs:
 #   build:
-#     runs-on: ubuntu-latest
+#     runs-on: blacksmith-8vcpu-ubuntu-2404
 #     permissions:
 #       contents: read
 #       pages: read
 #     steps:
 #       # Complete history: the release scripts read tags.
-#       - uses: actions/checkout@v6
+#       - uses: actions/checkout@v7.0.1
 #         with:
 #           fetch-depth: 0
 #           persist-credentials: false
-
-#       - uses: pnpm/action-setup@v4
-
-#       - uses: actions/setup-node@v6
+#
+#       - uses: pnpm/action-setup@v5.0.0
+#
+#       - uses: actions/setup-node@v7.0.0
 #         with:
 #           node-version: ${{ env.PRIMARY_NODE_VERSION }}
 #           cache: pnpm
-
+#
 #       - name: Install (immutable)
 #         run: pnpm install --frozen-lockfile
-
+#
 #       # One definition of "released" for the site and the npm sequence: this
 #       # rejects every ref that is not a dsh-v* tag naming the version this tree
 #       # carries.
@@ -63,21 +63,21 @@
 #         env:
 #           RELEASE_PUBLISH: 'true'
 #         run: pnpm run release:verify --family dsh
-
+#
 #       - name: Configure Pages
 #         id: pages
 #         uses: actions/configure-pages@v6
-
+#
 #       - name: Verify and build documentation
 #         env:
 #           DOCS_BASE: ${{ steps.pages.outputs.base_path }}/
 #         run: pnpm run doc-sync
-
+#
 #       - name: Upload Pages artifact
 #         uses: actions/upload-pages-artifact@v5
 #         with:
 #           path: website/.dist
-
+#
 #   deploy:
 #     needs: build
 #     runs-on: ubuntu-latest
