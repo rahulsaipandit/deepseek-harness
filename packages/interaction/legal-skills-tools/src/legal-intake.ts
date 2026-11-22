@@ -88,7 +88,7 @@ export class LegalIntakeService extends Service {
           'human interaction requires the exact live calling agent when an agent is supplied',
           'CALLER_NOT_LIVE')
       }
-      if (!agents.roots().includes(agent)) {
+      if (agent.session.header.origin === 'subagent') {
         throw new LegalIntakeError(
           'human interaction is unavailable while the calling agent is owned by another live agent; '
           + "include the unresolved intake gap in the child agent's final result",

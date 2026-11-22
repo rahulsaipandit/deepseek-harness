@@ -32,6 +32,7 @@ kind: "package-group"
 | [`user-questions/`](user-questions/README.zh.md) | 定义经过校验的问题 schema 与作用域 answerer waterfall，agent 可暂停等待 | `ctx.userQuestions` |
 | [`tool-ask-user/`](tool-ask-user/README.zh.md) | 暴露 `ask_user_question` 工具，让模型可以向用户提问并请求其作出决定 | 注册到 `ctx.tools` |
 | [`legal-skills-tools/`](legal-skills-tools/README.zh.md) | 为已采纳的法律技能（`.agents/skills/patent-*`）提供结构化摄取表单、阶段报告与门禁状态工具 | `ctx.legalIntake` |
+| [`action-cards/`](action-cards/README.zh.md) | 在回答下方提供可选操作卡片：`action-card` 代码块、卡片状态、用户操作与状态通知 | `ctx.actionCards` |
 
 -----
 

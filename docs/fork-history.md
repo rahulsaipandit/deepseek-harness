@@ -750,3 +750,89 @@ disk.
 `packages/client/connection`, `packages/web/tool-web`,
 `packages/api/remotes`, `packages/interaction/legal-skills-tools`,
 `packages/client/ui-legal-skills`.
+
+## 2026-11-22 sync with upstream: two merges (6577 + earlier-in-flight commits), CI policy again, three fork-local packages broken by upstream API drift
+
+Branch `sync/upstream-2026-10-18`. This sync was picked up mid-flight: an
+earlier session had started `git merge upstream/master` when upstream was at
+`687f282e86` (2026-10-17, `dsh-0.2.1-rc.2`) and left it uncommitted with 21
+unresolved conflicts (all `.github/workflows/*`). It was finished as its own
+merge commit `a9cd506a27`, and then the rest of upstream was merged on top
+(`upstream/master` = `4b399c39a6`, 2026-11-22, `dsh-0.2.3-alpha.2`, 6577 more
+commits). Two merges rather than one so each conflict set stays attributable.
+
+### Merge 1 (`a9cd506a27`, through `687f282e86`)
+
+- **`.github/workflows/*` (21 conflicts):** resolved by the standing policy
+  above — took upstream's file (`git show :3:<path>`) and re-commented every
+  line (`# ` prefix, bare `#` on blank lines), never diffed against HEAD's
+  stale commented copy. `e2b-e2e.yml` was a modify/delete conflict (upstream
+  deleted it); accepted the deletion — our copy was fully commented anyway.
+- **Five new upstream workflows arrived active** (non-conflicting adds):
+  `build-exe-for-ssh-helper`, `desktop-publish`, `macos-package`,
+  `publish-ssh-helper`, `windows-package`. Same trap as the 2026-09-13 sync
+  (`745ab1a614`): clean additions bypass the conflict-driven policy and land
+  live. Commented out before committing.
+- **Three `README.i18n.yaml` records** (root, `packages/interaction`,
+  `packages/mcp/mcp-client`) merged "cleanly" but kept our old blob-hash
+  format while upstream moved to per-section hashes, so the
+  `translation pairing` pre-commit hook failed (`malformed consistency
+  record`). Re-recorded with `verify-translation-pairing --write`.
+
+### Merge 2 (through `4b399c39a6`)
+
+- **Workflows again:** 26 conflicts plus 10 new active files (`ci-python`,
+  `ci-windows`, `cua-helper-package-{macos,windows}`, `desktop-rollout`,
+  `macos-intel-package`, `pr-check-after-approve`,
+  `pr-check-on-{base,head}-branch`, `stale-pull-requests`). Rather than only
+  fixing the conflicted ones, **re-derived every file under
+  `.github/workflows/` from upstream and commented it** (35 files), then
+  checked that no file contains an uncommented line. This is the safer
+  default for future syncs: it also catches auto-merged files that only
+  looked clean.
+- **`packages/bundle/web-app/package.json` + `cordis.patch.yml`:** kept both
+  sides. Ours: `ui-legal-skills` / `dsh-legal-skills-tools`. Upstream's new
+  `ui-agent-team`, `mcp-account`, `mcp-manager`. Upstream's removal of
+  `ui-deepseek-model-label-1017` was accepted.
+- **`packages/interaction/README.md` / `README.zh.md`:** both catalog rows
+  kept (`legal-skills-tools/` ours, `action-cards/` upstream's); i18n record
+  re-recorded from upstream's file via `--write`.
+- **`pnpm-lock.yaml`:** took upstream's, then `pnpm install --lockfile-only`
+  to re-add our workspace packages (diff vs upstream's lock is ~140 lines:
+  our packages plus an in-range version bump). Re-staged after the install,
+  per the earlier lockfile lesson.
+
+### Fork-local code broken by upstream API drift (no textual conflict)
+
+None of these showed up as merge conflicts; they surfaced only from building
+and typechecking after the merge. All three are in fork-local legal-skills
+packages, which upstream does not know about:
+
+1. `packages/interaction/legal-skills-tools/src/legal-intake.ts` called
+   `AgentRegistry.roots()`, which upstream removed. Upstream's equivalent
+   (`user-questions` `assertLiveRoot`) now rejects delegated callers with
+   `agent.session.header.origin === 'subagent'`; ours now does the same.
+   Keep this check in lockstep with `packages/interaction/user-questions`.
+2. `packages/client/ui-legal-skills/tsdown.config.ts` passed the package
+   name to `clientBundle`; it now requires the package directory
+   (`import.meta.dirname`). Host bundle failed with `tsdown: cannot read
+   ...package.json; pass the package directory`.
+3. `packages/client/ui-legal-skills/tsconfig.json` referenced
+   `../locale` and `../ui-conversation` directly; they now must be
+   `.../tsconfig.client.json` (`TS6306 ... must have composite: true`).
+
+**Standing guidance:** after every sync, build and typecheck the fork-local
+packages (`legal-skills-tools`, `ui-legal-skills`, `dsh-plugins/*`) against
+a freshly merged upstream, and model their config on a current upstream
+sibling (`ui-agent-team` is a good reference for client packages).
+
+### Verified
+
+- `build:lib:host` passes; `typecheck:contracts-ready` (client project
+  references) clean.
+- **Not verified:** `vitest`. The sandbox has Node 22.23.2 while the repo
+  requires `^24.22.3 || >=26.13.1`, and vitest fails at startup
+  (`failed to find the runner`) on every package tried, including untouched
+  upstream ones, so the failure is environmental, not from this merge. Run
+  the legal-skills, mcp-client and user-questions suites on Node 24 before
+  relying on this branch.
