@@ -830,9 +830,15 @@ sibling (`ui-agent-team` is a good reference for client packages).
 
 - `build:lib:host` passes; `typecheck:contracts-ready` (client project
   references) clean.
-- **Not verified:** `vitest`. The sandbox has Node 22.23.2 while the repo
-  requires `^24.22.3 || >=26.13.1`, and vitest fails at startup
-  (`failed to find the runner`) on every package tried, including untouched
-  upstream ones, so the failure is environmental, not from this merge. Run
-  the legal-skills, mcp-client and user-questions suites on Node 24 before
-  relying on this branch.
+- `vitest run` on Node 26.13.1: 91 files / 1498 tests passed (1 skipped)
+  across `packages/interaction`, `packages/mcp/mcp-client`,
+  `packages/client/ui-legal-skills`, `packages/client/ui-agent-team`,
+  `packages/bundle/web-app`, `packages/core/agent`. An earlier attempt on
+  Node 22.23.2 could not start vitest at all (the repo requires
+  `^24.22.3 || >=26.13.1`), even on untouched upstream packages, so that
+  was environmental, not from this merge. Node 25+ no longer bundles
+  corepack, so the `pnpm` shim breaks after upgrading; run tools via
+  `node_modules/.bin/*` or reinstall pnpm.
+- Not run: the full repo-wide suite and `scripts/*.spec.ts` (several of
+  those already fail by design because the workflow YAMLs are commented
+  out, see `745ab1a614`).
