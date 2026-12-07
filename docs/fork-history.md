@@ -845,3 +845,103 @@ sibling (`ui-agent-team` is a good reference for client packages).
 - Not run: the full repo-wide suite and `scripts/*.spec.ts` (several of
   those already fail by design because the workflow YAMLs are commented
   out, see `745ab1a614`).
+
+## 2026-12-05 sync with upstream: 1887 commits, same CI-policy conflicts, fork-local UI package broken by React 19 / client-API drift
+
+Branch `sync/upstream-2026-12-05`. Merge commit `bc30531f6f` (`upstream/master`
+= `da0d984253`, `dsh-v0.2.3-alpha.4`, 1887 commits past the previous sync's
+`4b399c39a6`), plus fix commit `cb37808d0f`. Before this sync, the previous
+sync branch was fast-forwarded into `master` and deleted (`001ff6fa9e`), and
+the long-uncommitted `.agents/skills/patent-{audit,examine,workaround}` skills
+were finally committed (`2807457aac`), so item 5 of "Conflict-resolution
+guidance" above is no longer "uncommitted WIP". `.dsh-team-channel/` (local
+SQLite message store) is now gitignored (`891af93f03`). Not yet merged into
+`master` or pushed when this entry was written.
+
+### Conflicts (39) and how they were resolved
+
+- **`.github/workflows/*` (35 conflicts):** standing policy again. Re-derived
+  **all 38** files from upstream (`git show upstream/master:<path>`) and
+  commented every line, then confirmed no file has an uncommitted-out line
+  (`grep -rnv '^#' .github/workflows` is empty). No upstream workflow was
+  deleted this time.
+- **`.gitignore`:** kept both sides (our `/.dsh-team-channel/`, upstream's
+  heap-snapshot / `report.*.json` ignores).
+- **`AGENTS.md`:** took upstream's new "Coding standards" section and kept the
+  fork's LLM-seam / multimodal / vision-plugin / skill-discovery paragraphs
+  after it (they now sit under that heading, since upstream's old anchor
+  section was restructured; re-home them if a dedicated heading is added).
+- **`apps/web/package.json`, `benchmarks/package.json`:** took upstream's
+  `react`/`react-dom` `^19.3.1` and `@jridgewell/trace-mapping`. **Kept the
+  fork's `playwright ^1.65.0`** (also already in
+  `packages/experimental/inspector`): that version never existed in upstream's
+  history, so it is a fork-side bump, and taking upstream's `^1.49.0` in just
+  two of the three files would have left them inconsistent. Revisit if it
+  causes friction; it is not recorded elsewhere as a deliberate security fix.
+- **`pnpm-lock.yaml`:** took upstream's, then `pnpm install --lockfile-only`;
+  diff vs upstream's lock is only our two legal-skills importers plus the
+  playwright bump. Re-staged after the later `ui-legal-skills` change.
+- Fork wiring verified intact after the merge: `legal-skills-tools` rows in
+  `packages/bundle/web-app/presets/{standard,cordis,ptc}.patch.yml`,
+  `ui-legal-skills` in `packages/bundle/web-app/{cordis.patch.yml,package.json}`,
+  the `legal-intake/request` allowlist entry and both type-only imports in
+  `packages/api/remotes`, and the `packages/interaction/README.md` row.
+  **Correction to guidance item 5:** the preset composition no longer lives in
+  `packages/preset/agent-presets/presets/*/agent.cordis.yml` (upstream deleted
+  those); it moved to `packages/bundle/web-app/presets/*.patch.yml`, which
+  already carried our rows. A stale pre-sync stash that still edited the old
+  paths was judged fully redundant and dropped.
+
+### Process lessons from committing the merge
+
+- **`pi-ai provider metadata` pre-commit hook failed** ("Provider metadata is
+  stale") because `provider-data.generated.ts` is generated from the
+  *installed* `@earendil-works/pi-ai`, and `node_modules` was still from
+  before the merge. Fix: `pnpm install --frozen-lockfile` first, then
+  `node packages/llm/llm-pi-ai/scripts/gen-provider-data.ts`; after the
+  install the staged file already matched. **Standing guidance:** install
+  from the merged lockfile *before* the first commit attempt. Hooks on a merge
+  this size take ~5 minutes (translation-pairing ~100 s, lint ~140 s), so run
+  the commit in the background and don't touch the tree while it runs.
+
+### Fork-local code broken by upstream drift (no textual conflict)
+
+All in `packages/client/ui-legal-skills`, found by `typecheck:contracts-ready`
+and the lint hook, fixed in `cb37808d0f`:
+
+1. **`tsconfig.json`** referenced `../ui-tool`; it now must be
+   `../ui-tool/tsconfig.client.json` (`TS6306`), the same class as the
+   previous sync's `locale`/`ui-conversation` fix. Check every sibling
+   reference when one fails.
+2. **Client library imports moved to a `/client` subpath.**
+   `@deepseek-ai/dsh-client-ui-slots` and `...-ui-primitives` roots now
+   resolve to an untyped `src/index.js` (`TS7016`); types live at
+   `.../client`. Updated the imports in `IntakeFormView`, `StageReportView`,
+   `GateApprovalPanel`, and `contract/slots.ts`, including the
+   `declare module` for the `LocaleNamespaceMap` augmentation (which fixed the
+   `'legal-skills'` namespace errors). Model on `ui-agent-team`.
+3. **React 19.** Upstream moved every client package to `react ^19.3.1` and
+   dropped per-package `@types/react`; our `@types/react ~18.3.1` +
+   `react ^18.2.0` made `Button` fail as a JSX component (`TS2786`, `bigint`
+   not assignable to `ReactNode`). Now `react ^19.3.1`, no `@types/react`.
+4. **New lint rule `react-perf/jsx-no-new-function-as-prop`** flagged two
+   inline handlers in `IntakeFormView.tsx` (`submit`, and the `FieldInput`
+   `onChange`). `setField`/`submit` are now `useCallback`, and `FieldInput`
+   takes `onChange(key, value)`.
+
+### Verified
+
+- `build:lib:host` passes; `typecheck:contracts-ready` clean (after fixes
+  above); `oxlint` via `scripts/run-oxlint.ts` clean on `ui-legal-skills`.
+- `vitest run` on Node 26.13.1: 102 files / 1744 tests passed (1 skipped)
+  across `packages/mcp/mcp-client`, `packages/web/{web-fetch-http,tool-web}`,
+  `packages/client/{connection,ui-legal-skills,ui-agent-team}`,
+  `packages/api/remotes`, `packages/interaction/legal-skills-tools`,
+  `packages/bundle/web-app`, `packages/core/agent`; plus all of
+  `packages/interaction` (18 files / 286 tests). Standalone
+  `dsh-plugins/knowledge-hub` 118/118 and `dsh-plugins/mcp-server` 37/37
+  (1 skipped) from their own directories. `ui-legal-skills` has no test files
+  of its own.
+- Not run: the full repo-wide suite, `scripts/*.spec.ts` (several fail by
+  design while the workflow YAMLs are commented out), and the other
+  `dsh-plugins/*` (`team-channel`, `social-capture`, `flight-search`, ...).
