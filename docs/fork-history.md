@@ -753,7 +753,10 @@ disk.
 
 ## 2026-11-22 sync with upstream: two merges (6577 + earlier-in-flight commits), CI policy again, three fork-local packages broken by upstream API drift
 
-Branch `sync/upstream-2026-10-18`. This sync was picked up mid-flight: an
+Branch `sync/upstream-2026-10-18` (named for the day the first merge was
+started; it carried the whole 2026-11-22 sync). On 2026-12-06 it was
+fast-forwarded into `master` (`001ff6fa9e`) and the branch deleted; local
+only, `master` is not yet pushed. This sync was picked up mid-flight: an
 earlier session had started `git merge upstream/master` when upstream was at
 `687f282e86` (2026-10-17, `dsh-0.2.1-rc.2`) and left it uncommitted with 21
 unresolved conflicts (all `.github/workflows/*`). It was finished as its own
