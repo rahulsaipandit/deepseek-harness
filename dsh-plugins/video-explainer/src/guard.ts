@@ -138,7 +138,8 @@ export function runGuard(cfg: GuardConfig, spawnSyncFn: SpawnSyncFn, call: Guard
     encoding: 'utf8',
     timeout: cfg.timeoutMs,
     windowsHide: true,
-    env: { ...process.env, PYTHONUTF8: '1' },
+    // VE_GUARD_STRICT_APPROVAL turns on guard.py rule 5: a shell command cannot run an approval-gated capability.
+    env: { ...process.env, PYTHONUTF8: '1', VE_GUARD_STRICT_APPROVAL: '1' },
   })
   if (result.error !== undefined) return `video_explainer guard could not run (${String(result.error)}); the call is refused`
   if (result.status !== 0) return `video_explainer guard failed with exit ${String(result.status)}; the call is refused`

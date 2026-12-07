@@ -26,7 +26,7 @@ real('real manifest', () => {
 
 const realGuard = describe.skipIf(root === undefined || process.env['VE_RUN_GUARD'] !== '1')
 
-realGuard('real guard.py in a temporary tree (four rules, fail-closed)', () => {
+realGuard('real guard.py in a temporary tree (four rules, strict approval, fail-closed)', () => {
   let tree: string
   let cfg: GuardConfig
   beforeAll(async () => {
@@ -34,6 +34,8 @@ realGuard('real guard.py in a temporary tree (four rules, fail-closed)', () => {
     mkdirSync(join(tree, '.claude', 'hooks'), { recursive: true })
     mkdirSync(join(tree, 'projects', 'p'), { recursive: true })
     copyFileSync(join(root!, '.claude', 'hooks', 'guard.py'), join(tree, '.claude', 'hooks', 'guard.py'))
+    // guard.py finds capabilities.json next to its own tree (rule 5); without it strict mode fails closed.
+    copyFileSync(join(root!, 'capabilities.json'), join(tree, 'capabilities.json'))
     writeFileSync(join(tree, 'CLAUDE.md'), 'PAID_API_CALLS: disabled\n')
     writeFileSync(join(tree, 'projects', 'p', 'config.json'), JSON.stringify({ style_bundle: 'neon' }))
     const manifest = await loadManifest(join(root!, 'capabilities.json'))
@@ -87,6 +89,12 @@ realGuard('real guard.py in a temporary tree (four rules, fail-closed)', () => {
   })
   it('present: allows a non-media file', () => {
     expect(check('present', { files: [{ path: 'notes.txt' }] })).toBeUndefined()
+  })
+  it('rule 5 (strict approval): denies a shell run of an approval-gated capability', () => {
+    expect(check('pwsh', { command: 'python -m src.cli voiceover p1' })).toMatch(/harness adapter \(ve_run\)/)
+  })
+  it('rule 5 (strict approval): allows a read-only capability from the shell', () => {
+    expect(check('pwsh', { command: 'python -m src.cli list' })).toBeUndefined()
   })
   it('fails closed when the interpreter is missing', () => {
     expect(checkCall({ ...cfg, pythonPath: join(tree, 'no-such-python.exe') }, spawnSync, 'bash', { command: 'ls' })).toMatch(/could not run/)

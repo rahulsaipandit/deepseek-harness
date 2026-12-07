@@ -63,7 +63,7 @@ The runner validates parameters, so `ve_run` loses nothing on safety. A name in 
 - **Name mapping (argument names read from a booted dsh).** `pwsh` (the shell tool on Windows; `bash` elsewhere) to `PowerShell` / `Bash`; `write` and `edit` to `Write` and `Edit`; `apply_patch` (argument `input`) to one `Write` per file with the lines it adds (a deleted file becomes an empty `Write` to its path, and indented headers are recognised, as dsh's patch parser trims them); `present` (argument `files: [{ path, description? }]`; bare strings are also accepted) to `SendUserFile` by default. `str_replace_editor` is best effort.
 - **Fail-open stays a problem.** The script allows on unparseable input. The adapter must treat a missing interpreter, a timeout, or non-JSON output as a deny.
 - **Outward channels.** The script guards `SendUserFile` only, which dsh does not have. Real channels in this fork: `imchat` (relays agent replies to Telegram or Slack; no file sending found in its source, verify), `browser-bridge` (`browser_navigate`, `browser_type`, which can post or upload), `team-channel` tools, and `bash` itself. Plan: the adapter ships an `outwardTools` config list; any call to a listed tool whose arguments name a video or audio file runs the QC-receipt check (rule 2). Safest default: do not mount `imchat` or `browser-bridge` in the video profile (`imchat` already cannot run next to the web UI).
-- **Shell bypass.** `bash` can run `python -m src.cli publish` directly and skip the adapter's approval. The Claude Code guard has the same gap today. This needs a rule in `guard.py` (see requests).
+- **Shell bypass.** `bash` can run `python -m src.cli publish` directly and skip the adapter's approval. The Claude Code guard has the same gap today. video_explainer commit `a630cd1` added that rule as opt-in strict approval mode (rule 5 in `guard.py`); the adapter turns it on by setting `VE_GUARD_STRICT_APPROVAL=1` in the environment of the spawned `guard.py` (`runGuard` in `src/guard.ts`). Without the flag the rule never fires. Limit: it matches common command shapes and cannot see through wrapper scripts or dynamically built `-c` strings.
 
 ## Decision 6: skills through a provider, not `customSkillDirs`
 
@@ -125,7 +125,7 @@ A review of the staged plugin found 8 issues; all are fixed, plus 4 it reported 
 
 ## Requests for video_explainer (not done here)
 
-1. `guard.py` rule: deny shell invocation of any `needs_approval` capability's argv outside the runner, derived from `capabilities.json`, so `bash` cannot bypass approval.
+1. (Done in video_explainer `a630cd1`, enabled here by `VE_GUARD_STRICT_APPROVAL=1`.) `guard.py` rule: deny shell invocation of any `needs_approval` capability's argv outside the runner, derived from `capabilities.json`, so `bash` cannot bypass approval.
 2. An `AGENTS.md` pointer in video_explainer so the prose rules reach a `dsh` session.
 3. State which Node the Remotion steps expect and how the runner finds it (`contract.node` is just `node`).
 4. Optionally, `stdout` JSON mode and a per-capability timeout in the manifest, so the adapter need not guess.

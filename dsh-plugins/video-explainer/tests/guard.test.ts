@@ -53,6 +53,19 @@ describe('runGuard', () => {
     expect([command, args, options.cwd, options.timeout]).toEqual(['py', [cfg.guardScriptPath], 'D:/repo', 5000])
     expect(JSON.parse(options.input)).toEqual(call)
   })
+  it('turns on strict approval mode (guard.py rule 5) in the spawned environment', () => {
+    const spy = vi.fn(reply({}))
+    const previous = process.env['VE_GUARD_STRICT_APPROVAL']
+    process.env['VE_GUARD_STRICT_APPROVAL'] = '0'
+    try {
+      runGuard(cfg, spy as never, call)
+    } finally {
+      if (previous === undefined) delete process.env['VE_GUARD_STRICT_APPROVAL']
+      else process.env['VE_GUARD_STRICT_APPROVAL'] = previous
+    }
+    const options = spy.mock.calls[0]?.[2] as unknown as { env: NodeJS.ProcessEnv }
+    expect(options.env['VE_GUARD_STRICT_APPROVAL']).toBe('1')
+  })
   it('allows on exit 0 with no output', () => {
     expect(runGuard(cfg, reply({}), call)).toBeUndefined()
   })

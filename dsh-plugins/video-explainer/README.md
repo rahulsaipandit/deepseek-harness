@@ -1,6 +1,6 @@
 # dsh-plugin-video-explainer
 
-Thin adapter between DeepSeek Harness and the video_explainer capability manifest. Plan and decisions: [PLAN.md](PLAN.md). Status: boots in a keyless `dsh` profile (three tools and 30 skill aliases register; guard plugin loads); not yet exercised by a model call; the four guard rules passed against a copy of the real `guard.py`.
+Thin adapter between DeepSeek Harness and the video_explainer capability manifest. Plan and decisions: [PLAN.md](PLAN.md). Status: boots in a keyless `dsh` profile (three tools and 30 skill aliases register; guard plugin loads); not yet exercised by a model call; the four guard rules passed against a copy of the real `guard.py`. The adapter sets `VE_GUARD_STRICT_APPROVAL=1` when it spawns `guard.py`, which turns on strict approval mode (rule 5, video_explainer `a630cd1`): a shell command cannot run an approval-gated capability or pass `--approved`. Two real-guard cases cover it (`voiceover` denied, `list` allowed) and passed on 2026-12-07 with `VE_RUN_GUARD=1`.
 
 It holds no pipeline logic. It reads `capabilities.json`, offers capabilities as tools, asks a human before any that spend money, leave the machine or publish, runs long ones as background jobs, offers `.claude/skills` under hyphenated aliases, and (optionally) runs video_explainer's `guard.py` for `bash`, `write`, `edit` and configured outward tools. A different harness replaces it by reading the same manifest.
 
