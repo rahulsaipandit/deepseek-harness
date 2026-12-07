@@ -16,8 +16,8 @@
 #           - ssh-helper
 #           - wine
 #
-# New master pushes and manual runs replace obsolete checks in this workflow/ref.
-# Standby drills share cancellation; use completed runs as readiness evidence.
+# # New master pushes and manual runs replace obsolete checks in this workflow/ref.
+# # Standby drills share cancellation; use completed runs as readiness evidence.
 # concurrency:
 #   group: ${{ github.workflow }}-${{ github.ref }}
 #   cancel-in-progress: true
@@ -30,6 +30,8 @@
 #   # CI runs must never report to the production telemetry endpoint baked
 #   # into apps/cli/cordis.yml (AppCLIEntry disables the row when set).
 #   DSH_TELEMETRY_DISABLED: '1'
+#   # Experimental TypeScript compiler switch (docs/development.md#typescript-project-layout).
+#   DSH_EXPERIMENTAL_TYPESCRIPT_COMPILER: ${{ vars.DSH_EXPERIMENTAL_TYPESCRIPT_COMPILER }}
 #
 # jobs:
 #   ssh-helper:

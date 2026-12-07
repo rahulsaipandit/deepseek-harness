@@ -1,8 +1,8 @@
-# Publish the vendored framework sequence to npm. This workflow is manual-only
-# (workflow_dispatch) and intentionally does not listen to pull_request or push:
-# publication must always be an explicit, reviewed act from a vendor-* tag, and
-# it must never appear as a PR check. It repacks the current tree before
-# publishing so the bytes uploaded are exactly what this dispatch produced.
+# # Publish the vendored framework sequence to npm. This workflow is manual-only
+# # (workflow_dispatch) and intentionally does not listen to pull_request or push:
+# # publication must always be an explicit, reviewed act from a vendor-* tag, and
+# # it must never appear as a PR check. It repacks the current tree before
+# # publishing so the bytes uploaded are exactly what this dispatch produced.
 # name: Release publish (vendor)
 #
 # on:
@@ -20,6 +20,8 @@
 # env:
 #   PRIMARY_NODE_VERSION: '^24.22.3'
 #   DSH_TELEMETRY_DISABLED: '1'
+#   # Experimental TypeScript compiler switch (docs/development.md#typescript-project-layout).
+#   DSH_EXPERIMENTAL_TYPESCRIPT_COMPILER: ${{ vars.DSH_EXPERIMENTAL_TYPESCRIPT_COMPILER }}
 #
 # jobs:
 #   pack:

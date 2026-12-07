@@ -1,6 +1,6 @@
 # name: Release (SSH helper)
 #
-# Validation accepts any ref; publication requires the matching dsh-v<version> tag.
+# # Validation accepts any ref; publication requires the matching dsh-v<version> tag.
 # on:
 #   workflow_dispatch:
 #     inputs:
@@ -16,6 +16,10 @@
 # concurrency:
 #   group: publish-ssh-helper-${{ github.ref }}
 #   cancel-in-progress: false
+#
+# env:
+#   # Experimental TypeScript compiler switch (docs/development.md#typescript-project-layout).
+#   DSH_EXPERIMENTAL_TYPESCRIPT_COMPILER: ${{ vars.DSH_EXPERIMENTAL_TYPESCRIPT_COMPILER }}
 #
 # jobs:
 #   validate:

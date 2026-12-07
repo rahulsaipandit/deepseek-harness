@@ -1,7 +1,7 @@
 # name: E2E (pi-ai Azure OpenAI and Anthropic)
 #
-# This suite spends tokens against two external providers and is intentionally
-# opt-in. It has no push, pull_request, schedule, or workflow_call trigger.
+# # This suite spends tokens against two external providers and is intentionally
+# # opt-in. It has no push, pull_request, schedule, or workflow_call trigger.
 # on:
 #   workflow_dispatch:
 #     inputs:
@@ -23,6 +23,8 @@
 #   # CI runs must never report to the production telemetry endpoint baked
 #   # into apps/cli/cordis.yml (AppCLIEntry disables the row when set).
 #   DSH_TELEMETRY_DISABLED: '1'
+#   # Experimental TypeScript compiler switch (docs/development.md#typescript-project-layout).
+#   DSH_EXPERIMENTAL_TYPESCRIPT_COMPILER: ${{ vars.DSH_EXPERIMENTAL_TYPESCRIPT_COMPILER }}
 #
 # jobs:
 #   e2e:

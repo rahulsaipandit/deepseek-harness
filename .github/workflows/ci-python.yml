@@ -1,11 +1,11 @@
 # name: CI Python
 #
-# Python pull-request lanes run in their own workflow so a slow runtime build
-# does not keep the CI run in progress: GitHub re-runs failed jobs only after
-# every job of a run finishes, so each workflow can be re-run without waiting
-# for the others. Branch protection requires this workflow's "python checks
-# passed" verdict beside CI's "all checks passed" and CI Windows' "windows
-# checks passed".
+# # Python pull-request lanes run in their own workflow so a slow runtime build
+# # does not keep the CI run in progress: GitHub re-runs failed jobs only after
+# # every job of a run finishes, so each workflow can be re-run without waiting
+# # for the others. Branch protection requires this workflow's "python checks
+# # passed" verdict beside CI's "all checks passed" and CI Windows' "windows
+# # checks passed".
 # on:
 #   pull_request:
 # permissions:
@@ -16,8 +16,10 @@
 #   # CI runs must never report to the production telemetry endpoint baked
 #   # into apps/cli/cordis.yml (AppCLIEntry disables the row when set).
 #   DSH_TELEMETRY_DISABLED: '1'
+#   # Experimental TypeScript compiler switch (docs/development.md#typescript-project-layout).
+#   DSH_EXPERIMENTAL_TYPESCRIPT_COMPILER: ${{ vars.DSH_EXPERIMENTAL_TYPESCRIPT_COMPILER }}
 #
-# Cancel a superseded pull-request run on a new push, as in ci.yml.
+# # Cancel a superseded pull-request run on a new push, as in ci.yml.
 # concurrency:
 #   group: ${{ github.workflow }}-${{ github.ref }}
 #   cancel-in-progress: true

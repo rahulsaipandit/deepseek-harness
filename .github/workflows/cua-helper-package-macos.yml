@@ -35,10 +35,14 @@
 #   contents: read
 #   actions: read
 #
-# Desktop uses the same keychain search list and optional system proxy transaction.
+# # Desktop uses the same keychain search list and optional system proxy transaction.
 # concurrency:
 #   group: macos-desktop-package
 #   cancel-in-progress: false
+#
+# env:
+#   # Experimental TypeScript compiler switch (docs/development.md#typescript-project-layout).
+#   DSH_EXPERIMENTAL_TYPESCRIPT_COMPILER: ${{ vars.DSH_EXPERIMENTAL_TYPESCRIPT_COMPILER }}
 #
 # jobs:
 #   package:

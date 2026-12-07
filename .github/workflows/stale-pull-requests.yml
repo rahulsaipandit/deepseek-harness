@@ -1,5 +1,5 @@
-# Reminds authors of open pull requests after 7 and 14 days without activity and closes them after 21 days.
-# Rules: .github/stale-pull-requests/remind.mjs.
+# # Reminds authors of open pull requests after 7 and 14 days without activity and closes them after 21 days.
+# # Rules: .github/stale-pull-requests/remind.mjs.
 # name: Stale pull requests
 #
 # on:
@@ -13,6 +13,10 @@
 # concurrency:
 #   group: stale-pull-requests
 #   cancel-in-progress: false
+#
+# env:
+#   # Experimental TypeScript compiler switch (docs/development.md#typescript-project-layout).
+#   DSH_EXPERIMENTAL_TYPESCRIPT_COMPILER: ${{ vars.DSH_EXPERIMENTAL_TYPESCRIPT_COMPILER }}
 #
 # jobs:
 #   remind:

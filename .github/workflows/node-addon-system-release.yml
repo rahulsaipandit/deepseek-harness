@@ -1,6 +1,6 @@
-# Build and publish the @deepseek-ai/node-addon-system package family from the
-# harness source of record. Rehearsal and publication consume the same packed
-# tarballs; each native binary is built on its matching architecture.
+# # Build and publish the @deepseek-ai/node-addon-system package family from the
+# # harness source of record. Rehearsal and publication consume the same packed
+# # tarballs; each native binary is built on its matching architecture.
 # name: Node Addon System Release
 #
 # on:
@@ -24,6 +24,10 @@
 # defaults:
 #   run:
 #     working-directory: native/system
+#
+# env:
+#   # Experimental TypeScript compiler switch (docs/development.md#typescript-project-layout).
+#   DSH_EXPERIMENTAL_TYPESCRIPT_COMPILER: ${{ vars.DSH_EXPERIMENTAL_TYPESCRIPT_COMPILER }}
 #
 # jobs:
 #   matrix:

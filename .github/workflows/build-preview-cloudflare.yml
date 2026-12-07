@@ -1,20 +1,20 @@
 # name: Build PR preview
 #
-# Every push to a pull request publishes that pull request's preview to
-# Cloudflare Pages under its own branch alias, behind Cloudflare Access. The
-# upload carries build products plus the snapshot diff page, which embeds
-# committed `snapshots/` diff text: the workflow never grants the deployment
-# platform access to this repository's sources. This lane also owns the
-# aggregate test and script type checks that the required Linux consumers no
-# longer repeat on every pull request.
+# # Every push to a pull request publishes that pull request's preview to
+# # Cloudflare Pages under its own branch alias, behind Cloudflare Access. The
+# # upload carries build products plus the snapshot diff page, which embeds
+# # committed `snapshots/` diff text: the workflow never grants the deployment
+# # platform access to this repository's sources. This lane also owns the
+# # aggregate test and script type checks that the required Linux consumers no
+# # longer repeat on every pull request.
 #
 # on:
 #   pull_request:
 #     types: [opened, synchronize, reopened]
 #
-# Within one pull request the newest build wins. Across pull requests there is
-# nothing to serialize: each uploads to its own branch alias, so two deployments
-# never contend for the same URL.
+# # Within one pull request the newest build wins. Across pull requests there is
+# # nothing to serialize: each uploads to its own branch alias, so two deployments
+# # never contend for the same URL.
 # concurrency:
 #   group: build-preview-cloudflare-${{ github.event.pull_request.number }}
 #   cancel-in-progress: true
@@ -32,6 +32,8 @@
 #   # CI runs must never report to the production telemetry endpoint baked into
 #   # apps/cli/cordis.yml (AppCLIEntry disables the row when set).
 #   DSH_TELEMETRY_DISABLED: '1'
+#   # Experimental TypeScript compiler switch (docs/development.md#typescript-project-layout).
+#   DSH_EXPERIMENTAL_TYPESCRIPT_COMPILER: ${{ vars.DSH_EXPERIMENTAL_TYPESCRIPT_COMPILER }}
 #
 # jobs:
 #   preview:
@@ -103,8 +105,8 @@
 #           cp apps/web/dist/preview.html apps/web/dist/index.html
 #
 #       # Reviewers read snapshot changes at /snapshot-diff/, which opens on the
-#       # SDK blank-Session catalog (system prompt and tool schemas); the source
-#       # chooser links to it. The page serves review only, so a failure warns
+#       # SDK and Web blank-Session catalogs (system prompt and tool schemas);
+#       # the source chooser links to it. The page serves review only, so a failure warns
 #       # like publication instead of failing the build.
 #       - name: Render the snapshot diff page
 #         id: snapshot-diff

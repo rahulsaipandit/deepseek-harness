@@ -1,11 +1,11 @@
-# Sandbox CI: the keyless real-kernel confinement proofs, plus the darwin
-# unit-parity job (unit-darwin) that needs the matrix's macOS image. This
-# master-only reference stays outside the pull-request verdict; rationale lives in
-# .agents/notes/implemented/process/2026-07-21-serial-cross-platform-ci-reference.md.
-# A separate workflow from ci.yml because the axis is different — the e2e jobs
-# fan out over OS×runner (kernel capabilities), not node versions. The Landlock
-# launcher is built from native/system on each Landlock leg and installed
-# from the same tarballs the main-repository release workflow publishes.
+# # Sandbox CI: the keyless real-kernel confinement proofs, plus the darwin
+# # unit-parity job (unit-darwin) that needs the matrix's macOS image. This
+# # master-only reference stays outside the pull-request verdict; rationale lives in
+# # .agents/notes/implemented/process/2026-07-21-serial-cross-platform-ci-reference.md.
+# # A separate workflow from ci.yml because the axis is different — the e2e jobs
+# # fan out over OS×runner (kernel capabilities), not node versions. The Landlock
+# # launcher is built from native/system on each Landlock leg and installed
+# # from the same tarballs the main-repository release workflow publishes.
 # name: Sandbox
 #
 # on:
@@ -23,6 +23,8 @@
 #   # CI runs must never report to the production telemetry endpoint baked
 #   # into apps/cli/cordis.yml (AppCLIEntry disables the row when set).
 #   DSH_TELEMETRY_DISABLED: '1'
+#   # Experimental TypeScript compiler switch (docs/development.md#typescript-project-layout).
+#   DSH_EXPERIMENTAL_TYPESCRIPT_COMPILER: ${{ vars.DSH_EXPERIMENTAL_TYPESCRIPT_COMPILER }}
 #
 # jobs:
 #   # Keyless real-kernel sandbox proofs (sandbox Agent Note § Testing): each ladder
