@@ -856,7 +856,9 @@ the long-uncommitted `.agents/skills/patent-{audit,examine,workaround}` skills
 were finally committed (`2807457aac`), so item 5 of "Conflict-resolution
 guidance" above is no longer "uncommitted WIP". `.dsh-team-channel/` (local
 SQLite message store) is now gitignored (`891af93f03`). Not yet merged into
-`master` or pushed when this entry was written.
+`master` or pushed when this entry was first written; on 2026-12-06 it was
+fast-forwarded into `master` (`92fc4b448a`), the branch was deleted, and
+`master` was pushed to `origin`.
 
 ### Conflicts (39) and how they were resolved
 
