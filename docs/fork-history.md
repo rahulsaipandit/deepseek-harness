@@ -947,3 +947,19 @@ and the lint hook, fixed in `cb37808d0f`:
 - Not run: the full repo-wide suite, `scripts/*.spec.ts` (several fail by
   design while the workflow YAMLs are commented out), and the other
   `dsh-plugins/*` (`team-channel`, `social-capture`, `flight-search`, ...).
+
+## 2026-12-07 new fork-local plugin: dsh-plugins/video-explainer (uncommitted)
+
+Phase 3 adapter for the owner's video_explainer repo (read only there). Three
+meta-tools instead of 138, runner CLI called directly (the MCP `approved`
+argument would let a model approve itself), approval inside the tool body,
+long jobs via `ctx.jobs`, `guard.py` run as a synchronous `ctx.tools.guard`
+that fails closed, skills exposed through a provider with kebab-case aliases.
+
+- Booted keyless in throwaway profiles; both rows were first disabled by
+  dsh's version gate, fixed with `engines.dsh` (no exemption granted).
+- Stale peer ranges: every other `dsh-plugins/*` still pins
+  `@deepseek-ai/dsh-* ^0.1.0-rc.x` and has no `engines.dsh`, so the same gate
+  would disable them on this runtime. Not changed here.
+- Not verified: a model-driven `ve_run`, a live guard denial inside a running
+  dsh, process-tree kill on Windows. Details in the plugin's `PLAN.md`.

@@ -73,6 +73,15 @@ without depending on this monorepo's internal build.
   and `docs/designCognitiveBrainForDSH.md`'s MCP server section for the
   scope decision and why the opposite direction (DSH consuming an
   external MCP server) needed no new plugin at all.
+- **[video-explainer](./video-explainer/)** - thin adapter that exposes the
+  video_explainer capability manifest (`capabilities.json`) to `dsh` as
+  three tools (`ve_list`, `ve_describe`, `ve_run`), runs the repo's runner CLI
+  itself so approval can never be self-granted, starts long jobs through
+  `ctx.jobs`, translates dsh tool calls for the repo's `guard.py` (a second
+  plugin entry, `dsh-plugin-video-explainer/guard`), and aliases the repo's
+  skills to kebab-case names. No pipeline logic. Declares `engines.dsh`
+  because the peer ranges below would otherwise disable it. See its
+  `README.md` and `PLAN.md`.
 
 ## Live-boot verification findings (2026-08-18)
 
