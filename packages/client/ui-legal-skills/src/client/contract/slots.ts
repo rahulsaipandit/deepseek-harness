@@ -1,7 +1,7 @@
 /** Legal-intake composer takeover contract: one answerable presentation of a pending `ctx.legalIntake.request()`. */
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { LegalIntakeAnswer, LegalIntakeSection, LegalSkillName } from '@deepseek-ai/dsh-legal-skills-tools'
-import type { PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
+import type { PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { LegalSkillsKey } from '../locales.ts'
 
 /* jscpd:ignore-start -- Legal-intake intentionally mirrors ui-approval/ui-user-questions' independent pending-settlement lifecycle. */
@@ -24,7 +24,7 @@ declare module '@deepseek-ai/dsh-client-ui-session/client' {
   }
 }
 
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface LocaleNamespaceMap {
     /** Legal-skills intake/report/gate copy, shared by every view in this package. */
     'legal-skills': LegalSkillsKey

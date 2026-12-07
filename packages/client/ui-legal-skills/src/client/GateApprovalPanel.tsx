@@ -1,6 +1,6 @@
 /** Keyed `tool.call.toolview` row for `legal_gate_status`: patent-examine / patent-workaround's gate ledger. */
 import type { ToolCallViewProps } from '@deepseek-ai/dsh-client-ui-tool/client'
-import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots'
+import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { LegalGate, LegalGateStatus } from '@deepseek-ai/dsh-legal-skills-tools'
 import css from './GateApprovalPanel.module.css'
 

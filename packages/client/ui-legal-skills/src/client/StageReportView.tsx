@@ -1,6 +1,6 @@
 /** Keyed `tool.call.toolview` row for `legal_run_stage`: a ranked-defect / coverage report. */
 import type { ToolCallViewProps } from '@deepseek-ai/dsh-client-ui-tool/client'
-import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots'
+import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { LegalStageResult } from '@deepseek-ai/dsh-legal-skills-tools'
 import css from './StageReportView.module.css'
 
